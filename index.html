@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Planneroid">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Planneroid</title>
+<style>
+:root{--ink:#111;--muted:#777;--line:#dedede;--paper:#fff;--panel:#f6f6f4;--accent:#111}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select{font:inherit}button{border:1px solid var(--line);background:#fff;color:#111;border-radius:8px;padding:9px 12px;cursor:pointer}button:active{background:#eee}button.primary{background:#111;color:#fff;border-color:#111}button:disabled{opacity:.35}
+header{height:58px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 18px;position:sticky;top:0;background:#fff;z-index:5}
+.brand{font-weight:800;letter-spacing:-.7px;font-size:19px}.brand span{font-weight:400;color:#888}.eyebrow{font-size:10px;letter-spacing:1.6px;color:#777;text-transform:uppercase}
+main{max-width:1180px;margin:auto;padding:26px 20px 60px}.screen{display:none}.screen.active{display:block}
+h1{font-size:30px;letter-spacing:-1.2px;margin:8px 0 6px}h2{font-size:18px;margin:0 0 12px;letter-spacing:-.4px}.sub{color:var(--muted);margin:0 0 25px}
+.project-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:22px}
+.project{border:1px solid var(--line);border-radius:12px;padding:16px;min-height:130px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}
+.project:hover{border-color:#777}.project .pname{font-size:17px;font-weight:650}.project small{color:#777}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:15px 0}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:14px;align-items:start}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.view{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;min-width:0}
+.viewhead{height:34px;padding:0 11px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #eee;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#555}
+canvas{display:block;width:100%;height:220px;touch-action:pan-y}
+.view.large canvas{height:min(58vw,520px);min-height:300px}
+.panel{border:1px solid var(--line);border-radius:10px;padding:15px;background:#fff}
+.panel+.panel{margin-top:12px}.panel h3{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;margin:0 0 13px;color:#555}
+.field{display:grid;grid-template-columns:1fr 92px;align-items:center;gap:8px;margin:9px 0}.field label{color:#555;font-size:12px}.field input,.field select{width:100%;border:1px solid var(--line);border-radius:6px;padding:7px;background:#fff}
+.objectrow{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #eee;gap:8px}.objectrow:last-child{border:0}.objectrow button{padding:5px 8px}
+.modebar{display:flex;gap:6px;flex-wrap:wrap}.modebar button{font-size:12px;padding:7px 9px}.modebar button.active{background:#111;color:#fff;border-color:#111}
+.note{font-size:11px;color:#777;line-height:1.5;margin-top:10px}.empty{border:1px dashed #ccc;border-radius:12px;padding:32px;text-align:center;color:#777}
+.back{border:0;padding:7px 0;color:#555}.danger{color:#a22}.muted{color:#777}
+@media(max-width:800px){main{padding:20px 13px 50px}.workspace{grid-template-columns:1fr}.views{gap:7px}canvas{height:175px}.panel{padding:13px}.view.large canvas{height:65vw;min-height:260px}}
+@media(max-width:390px){.views{grid-template-columns:1fr}.view canvas{height:210px}}
+</style>
+</head>
+<body>
+<header><div class="brand">Planneroid<span> / geometry studio</span></div><div class="eyebrow">LOCAL WORKSPACE</div></header>
+<main>
+<section id="home" class="screen active">
+ <div class="eyebrow">DESCRIPTIVE GEOMETRY TOOL</div><h1>Your projects.</h1><p class="sub">A quiet workspace for spatial thinking and projectional drawing.</p>
+ <button class="primary" id="newProject">＋ New project</button>
+ <div id="projects" class="project-grid"></div>
+ <p class="note">Projects are saved in this browser on this device. Use Export backup regularly to keep a copy.</p>
+</section>
+<section id="editor" class="screen">
+ <button class="back" id="backHome">← All projects</button>
+ <div style="display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap">
+  <div><div class="eyebrow">PROJECT WORKSPACE</div><h1 id="projectTitle">Untitled</h1></div>
+  <div class="toolbar" style="margin:0"><button id="renameProject">Rename</button><button id="exportProject">Export backup</button><button id="importProject">Import</button><input id="importFile" type="file" accept=".json,application/json" hidden></div>
+ </div>
+ <div class="toolbar">
+  <button class="primary" id="addBox">＋ Add object</button>
+  <div class="modebar" id="layoutModes"><button data-mode="quad" class="active">Projection sheet</button><button data-mode="iso">Isometric</button><button data-mode="top">Top</button><button data-mode="front">Front</button><button data-mode="side">Side</button></div>
+ </div>
+ <div class="workspace">
+  <div>
+   <div id="quad" class="views">
+    <div class="view"><div class="viewhead">01 / Isometric</div><canvas data-view="iso"></canvas></div>
+    <div class="view"><div class="viewhead">02 / Top</div><canvas data-view="top"></canvas></div>
+    <div class="view"><div class="viewhead">03 / Front</div><canvas data-view="front"></canvas></div>
+    <div class="view"><div class="viewhead">04 / Side</div><canvas data-view="side"></canvas></div>
+   </div>
+   <div id="single" class="view large" style="display:none"><div class="viewhead" id="singleTitle">ISOMETRIC</div><canvas id="singleCanvas" data-view="iso"></canvas></div>
+   <p class="note">Solid lines indicate visible edges. Dashed lines indicate edges classified as hidden from the selected view. Views are orthographic; no perspective convergence.</p>
+  </div>
+  <aside>
+   <div class="panel"><h3>Objects</h3><div id="objectList"></div>
+    <div class="toolbar" style="margin-bottom:0"><button id="addShape">＋ Primitive</button></div>
+   </div>
+   <div class="panel" id="properties"><h3>Object properties</h3><div class="muted">Select an object to edit its geometry.</div></div>
+   <div class="panel"><h3>Geometry operations</h3><button id="subtract" style="width:100%">Subtract selected pair</button><p class="note">Boolean subtraction is planned for a later geometry-engine update. This prototype keeps objects editable and separate.</p></div>
+  </aside>
+ </div>
+</section>
+</main>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const DB='planneroid-projects-v1';
+let projects=JSON.parse(localStorage.getItem(DB)||'[]'), current=null, selected=null, mode='quad';
+const save=()=>localStorage.setItem(DB,JSON.stringify(projects));
+const uid=()=>Math.random().toString(36).slice(2,10);
+function freshProject(name='Untitled project'){return {id:uid(),name,updated:Date.now(),objects:[]}}
+function show(id){$$('.screen').forEach(x=>x.classList.remove('active'));$('#'+id).classList.add('active')}
+function renderProjects(){
+ const host=$('#projects');host.innerHTML='';
+ if(!projects.length){host.innerHTML='<div class="empty">No projects yet.<br>Create a project to begin.</div>';return}
+ projects.slice().sort((a,b)=>b.updated-a.updated).forEach(p=>{
+  const el=document.createElement('div');el.className='project';el.innerHTML=`<div><div class="eyebrow">PROJECT</div><div class="pname"></div></div><small>${p.objects.length} object${p.objects.length===1?'':'s'} · ${new Date(p.updated).toLocaleDateString()}</small>`;
+  el.querySelector('.pname').textContent=p.name;el.onclick=()=>openProject(p.id);host.append(el);
+ });
+}
+function openProject(id){current=projects.find(p=>p.id===id);selected=current.objects[0]?.id||null;$('#projectTitle').textContent=current.name;show('editor');renderEditor()}
+function touch(){current.updated=Date.now();save();$('#projectTitle').textContent=current.name;renderProjects()}
+function addObject(type='box'){
+ const o={id:uid(),type,name:type[0].toUpperCase()+type.slice(1),x:2,y:2,z:2,rx:0,ry:0,rz:0,px:0,py:0,pz:0};
+ if(type==='slope'){o.x=3;o.y=2;o.z=2} if(type==='cylinder'){o.x=1.5;o.y=1.5;o.z=2} if(type==='sphere'){o.x=2;o.y=2;o.z=2}
+ current.objects.push(o);selected=o.id;touch();renderEditor();
+}
+function renderEditor(){renderObjects();renderProperties();drawAll()}
+function renderObjects(){
+ const host=$('#objectList');host.innerHTML='';
+ if(!current.objects.length){host.innerHTML='<div class="muted">No objects yet.</div>';return}
+ current.objects.forEach((o,i)=>{const row=document.createElement('div');row.className='objectrow';const b=document.createElement('button');b.style.flex='1';b.style.textAlign='left';b.style.border='0';b.style.background=o.id===selected?'#f1f1ef':'white';b.textContent=`${String(i+1).padStart(2,'0')}  ${o.name}`;b.onclick=()=>{selected=o.id;renderEditor()};const del=document.createElement('button');del.textContent='×';del.title='Delete object';del.onclick=()=>{current.objects=current.objects.filter(x=>x.id!==o.id);selected=current.objects[0]?.id||null;touch();renderEditor()};row.append(b,del);host.append(row)});
+}
+function renderProperties(){
+ const host=$('#properties'),o=current.objects.find(x=>x.id===selected);
+ if(!o){host.innerHTML='<h3>Object properties</h3><div class="muted">Select an object to edit its geometry.</div>';return}
+ host.innerHTML='<h3>Object properties</h3>';
+ const add=(label,key,min=-100,max=100,step=.1)=>{const wrap=document.createElement('div');wrap.className='field';const l=document.createElement('label');l.textContent=label;const inp=document.createElement('input');inp.type='number';inp.step=step;inp.min=min;inp.max=max;inp.value=o[key];inp.addEventListener('change',()=>{o[key]=Number(inp.value)||0;touch();drawAll()});wrap.append(l,inp);host.append(wrap)};
+ const type=document.createElement('div');type.className='field';type.innerHTML='<label>Primitive</label>';const sel=document.createElement('select');['box','slope','cylinder','sphere'].forEach(t=>{const op=document.createElement('option');op.value=t;op.textContent=t[0].toUpperCase()+t.slice(1);sel.append(op)});sel.value=o.type;sel.onchange=()=>{const old=o.type;o.type=sel.value;if(old!==o.type){if(o.type==='slope'){o.x=3;o.y=2;o.z=2}else if(o.type==='cylinder'||o.type==='sphere'){o.x=o.y=2;o.z=2}}touch();renderEditor()};type.append(sel);host.append(type);
+ add('Width · X','x',.1,100);add('Depth · Y','y',.1,100);add('Height · Z','z',.1,100);
+ host.insertAdjacentHTML('beforeend','<h3 style="margin-top:18px">Rotation · degrees</h3>');
+ add('Rotate X','rx',-360,360,1);add('Rotate Y','ry',-360,360,1);add('Rotate Z','rz',-360,360,1);
+ host.insertAdjacentHTML('beforeend','<h3 style="margin-top:18px">Position</h3>');
+ add('Position X','px');add('Position Y','py');add('Position Z','pz');
+}
+function mesh(o){
+ let v=[],f=[];
+ const push=(pts,faces)=>{v=pts;f=faces};
+ if(o.type==='box'||o.type==='slope'){
+  const x=o.x/2,y=o.y/2,z=o.z/2;
+  let pts=[[-x,-y,-z],[x,-y,-z],[x,y,-z],[-x,y,-z],[-x,-y,z],[x,-y,z],[x,y,z],[-x,y,z]];
+  let faces=[[0,3,2,1],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]];
+  if(o.type==='slope'){pts[4][2]=-z;pts[5][2]=-z;pts[6][2]=z;pts[7][2]=z}
+  push(pts,faces);
+ }else if(o.type==='cylinder'){
+  const n=32,r=o.x/2,ry=o.y/2,z=o.z/2;v=[];
+  for(let k=0;k<2;k++)for(let i=0;i<n;i++){let a=i*2*Math.PI/n;v.push([r*Math.cos(a),ry*Math.sin(a),k?z:-z])}
+  f.push([...Array(n).keys()].reverse(),[...Array(n).keys()].map(i=>i+n));
+  for(let i=0;i<n;i++)f.push([i,(i+1)%n,(i+1)%n+n,i+n]);
+ }else{
+  const rings=12,n=24,r=o.x/2,ry=o.y/2,rz=o.z/2;v=[];
+  for(let j=0;j<=rings;j++){let phi=Math.PI*j/rings;for(let i=0;i<n;i++){let th=2*Math.PI*i/n;v.push([r*Math.sin(phi)*Math.cos(th),ry*Math.sin(phi)*Math.sin(th),rz*Math.cos(phi)])}}
+  for(let j=0;j<rings;j++)for(let i=0;i<n;i++){let a=j*n+i,b=j*n+(i+1)%n,c=(j+1)*n+(i+1)%n,d=(j+1)*n+i;f.push([a,b,c,d])}
+ }
+ // rotate around X, then Y, then Z; translate
+ const rx=o.rx*Math.PI/180,ry=o.ry*Math.PI/180,rz=o.rz*Math.PI/180;
+ const transformed=v.map(p=>{let [x,y,z]=p;let c=Math.cos(rx),s=Math.sin(rx);[y,z]=[y*c-z*s,y*s+z*c];c=Math.cos(ry);s=Math.sin(ry);[x,z]=[x*c+z*s,-x*s+z*c];c=Math.cos(rz);s=Math.sin(rz);[x,y]=[x*c-y*s,x*s+y*c];return [x+o.px,y+o.py,z+o.pz]});
+ return {v:transformed,f};
+}
+function norm(a,b,c){let u=b.map((x,i)=>x-a[i]),v=c.map((x,i)=>x-a[i]);return [u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]}
+function dot(a,b){return a.reduce((s,x,i)=>s+x*b[i],0)}
+function camera(view){
+ if(view==='top')return {right:[1,0,0],up:[0,1,0],dir:[0,0,1]};
+ if(view==='front')return {right:[1,0,0],up:[0,0,1],dir:[0,-1,0]};
+ if(view==='side')return {right:[0,1,0],up:[0,0,1],dir:[1,0,0]};
+ const d=[1,-1,1];const len=Math.hypot(...d);const dir=d.map(x=>x/len);
+ let right=[1,1,0];let rl=Math.hypot(...right);right=right.map(x=>x/rl);
+ let up=[dir[1]*right[2]-dir[2]*right[1],dir[2]*right[0]-dir[0]*right[2],dir[0]*right[1]-dir[1]*right[0]];
+ return {right,up,dir};
+}
+function drawCanvas(canvas,view){
+ const rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),w=Math.max(1,rect.width),h=Math.max(1,rect.height);
+ canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+ // subtle center axes
+ const cam=camera(view),all=[];
+ current.objects.forEach(o=>{const m=mesh(o);m.v.forEach(p=>all.push(p))});
+ if(!all.length){ctx.fillStyle='#aaa';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('ADD A PRIMITIVE TO BEGIN',w/2,h/2);return}
+ const projected=all.map(p=>[dot(p,cam.right),dot(p,cam.up)]);
+ let minX=Math.min(...projected.map(p=>p[0])),maxX=Math.max(...projected.map(p=>p[0])),minY=Math.min(...projected.map(p=>p[1])),maxY=Math.max(...projected.map(p=>p[1]));
+ let span=Math.max(maxX-minX,maxY-minY,1),scale=Math.min((w-46)/span,(h-46)/span);
+ const cx=(minX+maxX)/2,cy=(minY+maxY)/2;
+ const project=p=>[w/2+(dot(p,cam.right)-cx)*scale,h/2-(dot(p,cam.up)-cy)*scale];
+ // Draw axes only in a faint tone
+ ctx.strokeStyle='#eee';ctx.lineWidth=1;ctx.setLineDash([2,5]);ctx.beginPath();ctx.moveTo(w/2,8);ctx.lineTo(w/2,h-8);ctx.moveTo(8,h/2);ctx.lineTo(w-8,h/2);ctx.stroke();ctx.setLineDash([]);
+ current.objects.forEach(o=>{
+  const m=mesh(o),faceVisible=m.f.map(face=>{const n=norm(m.v[face[0]],m.v[face[1]],m.v[face[2]]);return dot(n,cam.dir)<-1e-8});
+  const edgeMap=new Map();
+  m.f.forEach((face,fi)=>face.forEach((a,i)=>{const b=face[(i+1)%face.length],key=a<b?a+','+b:b+','+a;if(!edgeMap.has(key))edgeMap.set(key,[]);edgeMap.get(key).push(fi)}));
+  edgeMap.forEach((faces,key)=>{const [a,b]=key.split(',').map(Number),pa=project(m.v[a]),pb=project(m.v[b]);const visible=faces.some(fi=>faceVisible[fi]);ctx.beginPath();ctx.moveTo(...pa);ctx.lineTo(...pb);ctx.lineWidth=o.id===selected?1.65:1.15;ctx.strokeStyle=o.id===selected?'#050505':'#555';ctx.setLineDash(visible?[]:[3,4]);ctx.stroke()});
+ });
+ ctx.setLineDash([]);
+}
+function drawAll(){if(!current)return;$$('canvas[data-view]').forEach(c=>drawCanvas(c,c.dataset.view))}
+function setMode(m){mode=m;$$('#layoutModes button').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));if(m==='quad'){$('#quad').style.display='grid';$('#single').style.display='none'}else{$('#quad').style.display='none';$('#single').style.display='block';$('#singleTitle').textContent=m.toUpperCase()+' VIEW';$('#singleCanvas').dataset.view=m}requestAnimationFrame(drawAll)}
+$('#newProject').onclick=()=>{const p=freshProject('Untitled project');projects.push(p);save();openProject(p.id)};
+$('#backHome').onclick=()=>{show('home');renderProjects()};
+$('#renameProject').onclick=()=>{const n=prompt('Project name',current.name);if(n&&n.trim()){current.name=n.trim();touch()}};
+$('#addBox').onclick=()=>addObject('box');
+$('#addShape').onclick=()=>{const t=prompt('Primitive: box, slope, cylinder or sphere','box');if(t&&['box','slope','cylinder','sphere'].includes(t.toLowerCase()))addObject(t.toLowerCase());else if(t)alert('Choose box, slope, cylinder or sphere.')};
+$('#exportProject').onclick=()=>{const blob=new Blob([JSON.stringify(current,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(current.name.replace(/[^a-z0-9_-]/gi,'_')||'planneroid')+'.json';a.click();URL.revokeObjectURL(a.href)};
+$('#importProject').onclick=()=>$('#importFile').click();
+$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const p=JSON.parse(await f.text());if(!p.name||!Array.isArray(p.objects))throw 0;p.id=uid();projects.push(p);save();openProject(p.id)}catch{alert('That backup file could not be read.')}e.target.value=''};
+$('#subtract').onclick=()=>alert('Boolean subtraction is planned for the next geometry-engine milestone. No geometry has been changed.');
+$$('#layoutModes button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+window.addEventListener('resize',()=>requestAnimationFrame(drawAll));
+renderProjects();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
