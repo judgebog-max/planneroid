@@ -1,9 +1,1 @@
-{
-  "name": "Planneroid — Geometry Studio",
-  "short_name": "Planneroid",
-  "start_url": "./index.html",
-  "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
-  "description": "A local descriptive geometry and projection workspace."
-}
+{"name":"Planneroid — Geometry Studio","short_name":"Planneroid","start_url":"./index.html","display":"standalone","background_color":"#ffffff","theme_color":"#ffffff"}
