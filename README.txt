@@ -1,28 +1,20 @@
-PLANNER OID — LOCAL WEB APP
+PLANNER OID 0.2
+Replace index.html, manifest.json, sw.js and icon.svg in the ROOT of your existing GitHub repository.
+Keep the same GitHub Pages URL and do not delete the repository.
+The app retains localStorage key planneroid-projects-v1, so existing local projects should remain. Export backups first as a precaution.
 
-Files:
-- index.html: complete app (no external libraries)
-- manifest.json: installable web-app metadata
-- sw.js: offline cache
-- icon.svg: app icon
+Changes:
+- Isometric and Hierarchy tabs.
+- Tap object/edge in isometric view to open object properties.
+- Hierarchy edit opens full editor with name and shape type.
+- Dimensions: box/slope width-depth-height; cylinder/cone radius-height; sphere radius only.
+- XYZ position, XYZ rotation, subtraction-role checkbox.
+- Origin marker (0,0,0).
+- Per-edge segmentation and projected-triangle depth testing for hidden portions.
+- Projection sheet retained as secondary view.
 
-IMPORTANT:
-The app itself is local-first and stores projects in this browser's localStorage.
-For the full Add to Home Screen + offline PWA experience, browsers require a secure
-origin (HTTPS) or localhost. You do NOT need a paid server. You can use free static
-hosting such as GitHub Pages, or open index.html directly for basic local testing.
-Opening the file directly does not enable service-worker installation/offline caching.
-
-Current prototype:
-- Create and save multiple projects locally
-- Add box, slope, cylinder and sphere primitives
-- Edit dimensions, rotations and position
-- Isometric, top, front, side and four-view projection sheet
-- Solid/dashed edge classification
-- Export/import project JSON backups
-
-Not implemented yet:
-- True robust hidden-line removal for curved surfaces and complex intersections
-- Boolean subtraction
-- Dotted intersection curves
-These require a more advanced mesh/CSG geometry engine and are planned next.
+Limitations:
+- Boolean subtraction is not implemented yet; subtraction is currently an object role flag.
+- Curved objects are polygon mesh approximations.
+- Internal-line classification is a first-pass rule requiring validation against your reference exercises.
+- This is not yet a full CAD/CSG engine.
